@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KS4 Human Sort Challenge</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; text-align: center; background-color: #f0f4f8; padding: 20px; }
+        h1 { color: #2c3e50; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .instructions { font-size: 1.1em; margin-bottom: 20px; color: #555; }
+        
+        .card-area { display: flex; justify-content: center; gap: 15px; margin: 30px 0; min-height: 120px; }
+        
+        .card {
+            width: 80px; height: 120px;
+            background: #3498db; color: white;
+            font-size: 2.5em; font-weight: bold;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 8px; cursor: grab; user-select: none;
+            box-shadow: 0 4px 0 #2980b9;
+            transition: transform 0.1s;
+        }
+        .card:active { cursor: grabbing; transform: scale(1.05); }
+        .card.dragging { opacity: 0.5; }
+        
+        /* Success Animation Classes */
+        .correct { background-color: #27ae60 !important; box-shadow: 0 4px 0 #219150 !important; }
+        
+        .btn-group { margin-top: 20px; }
+        button {
+            padding: 10px 20px; font-size: 1em; cursor: pointer;
+            border: none; border-radius: 5px; margin: 0 10px;
+            color: white; font-weight: bold; transition: background 0.2s;
+        }
+        .btn-reset { background-color: #e74c3c; }
+        .btn-reset:hover { background-color: #c0392b; }
+        .btn-check { background-color: #27ae60; }
+        .btn-check:hover { background-color: #219150; }
+        
+        #message { margin-top: 20px; font-size: 1.2em; font-weight: bold; min-height: 1.5em; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Human Sort Challenge</h1>
+    <p class="instructions">Drag and drop the cards to sort them from <strong>Smallest to Largest</strong>.</p>
+    
+    <div class="card-area" id="cardContainer">
+        </div>
+
+    <div id="message"></div>
+
+    <div class="btn-group">
+        <button class="btn-reset" onclick="initGame()">New Numbers</button>
+        <button class="btn-check" onclick="checkOrder()">Check Order</button>
+    </div>
+</div>
+
+<script>
+    const container = document.getElementById('cardContainer');
+    let draggables = [];
+
+    function initGame() {
+        container.innerHTML = '';
+        document.getElementById('message').textContent = '';
+        document.getElementById('message').style.color = '#333';
+        
+        // Generate 5 random numbers between 1 and 99
+        let numbers = [];
+        while(numbers.length < 5){
+            let r = Math.floor(Math.random() * 99) + 1;
+            if(numbers.indexOf(r) === -1) numbers.push(r);
+        }
+
+        numbers.forEach(num => {
+            const card = document.createElement('div');
+            card.classList.add('card');
+            card.setAttribute('draggable', 'true');
+            card.textContent = num;
+            container.appendChild(card);
+        });
+
+        addDragListeners();
+    }
+
+    function addDragListeners() {
+        draggables = document.querySelectorAll('.card');
+        draggables.forEach(draggable => {
+            draggable.addEventListener('dragstart', () => {
+                draggable.classList.add('dragging');
+            });
+            draggable.addEventListener('dragend', () => {
+                draggable.classList.remove('dragging');
+            });
+        });
+
+        container.addEventListener('dragover', e => {
+            e.preventDefault();
+            const afterElement = getDragAfterElement(container, e.clientX);
+            const draggable = document.querySelector('.dragging');
+            if (afterElement == null) {
+                container.appendChild(draggable);
+            } else {
+                container.insertBefore(draggable, afterElement);
+            }
+        });
+    }
+
+    function getDragAfterElement(container, x) {
+        const draggableElements = [...container.querySelectorAll('.card:not(.dragging)')];
+        return draggableElements.reduce((closest, child) => {
+            const box = child.getBoundingClientRect();
+            const offset = x - box.left - box.width / 2;
+            if (offset < 0 && offset > closest.offset) {
+                return { offset: offset, element: child };
+            } else {
+                return closest;
+            }
+        }, { offset: Number.NEGATIVE_INFINITY }).element;
+    }
+
+    function checkOrder() {
+        const cards = document.querySelectorAll('.card');
+        let currentNumbers = [];
+        cards.forEach(card => currentNumbers.push(parseInt(card.textContent)));
+        
+        // Create a sorted version to compare
+        let sortedNumbers = [...currentNumbers].sort((a, b) => a - b);
+        
+        const isSorted = JSON.stringify(currentNumbers) === JSON.stringify(sortedNumbers);
+        const msg = document.getElementById('message');
+
+        if (isSorted) {
+            msg.textContent = "✅ Correct! Great job.";
+            msg.style.color = "#27ae60";
+            cards.forEach(c => c.classList.add('correct'));
+        } else {
+            msg.textContent = "❌ Not quite. Look closely at the order.";
+            msg.style.color = "#c0392b";
+            cards.forEach(c => c.classList.remove('correct'));
+        }
+    }
+
+    // Initialize on load
+    initGame();
+</script>
+
+</body>
+</html>

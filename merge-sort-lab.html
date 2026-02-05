@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merge Sort Lab</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; color: #333; text-align: center; padding: 20px; }
+    h1 { color: #2c3e50; margin-bottom: 10px; }
+    .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+
+    .tabs { display: flex; justify-content: center; margin-bottom: 20px; border-bottom: 2px solid #eee; }
+    .tab { padding: 10px 20px; cursor: pointer; opacity: 0.6; font-weight: bold; border-bottom: 3px solid transparent; }
+    .tab.active { opacity: 1; border-bottom: 3px solid #3498db; color: #3498db; }
+
+    .mode-section { display: none; }
+    .mode-section.active { display: block; }
+
+    .instruction-box { background: #e8f6f3; padding: 15px; border-radius: 8px; text-align: left; margin-bottom: 20px; border-left: 5px solid #1abc9c; }
+    #annotation { min-height: 50px; font-size: 1.15rem; color: #555; font-weight: 500; margin: 10px 0 0; }
+
+    .controls { margin-top: 10px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    button {
+      padding: 10px 16px; font-size: 1rem; border: none; border-radius: 6px;
+      cursor: pointer; background: #34495e; color: white; transition: background 0.2s;
+    }
+    button:hover { background: #2c3e50; }
+    button:disabled { background: #bdc3c7; cursor: not-allowed; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: #f7f9fb; border: 1px solid #e6eaee; border-radius: 999px;
+      padding: 8px 12px;
+    }
+    input[type="range"] { width: 160px; }
+
+    /* Split/Merge rows */
+    .levels { display: grid; gap: 10px; margin: 18px 0 12px; }
+    .level { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; }
+    .chunk {
+      display: flex; gap: 6px; align-items: center; justify-content: center;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 2px solid #3498db;
+      background: #fff;
+      min-width: 90px;
+    }
+    .cell {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      display: grid; place-items: center;
+      font-weight: 800;
+      color: #3498db;
+      border: 2px solid rgba(52,152,219,0.35);
+      background: rgba(52,152,219,0.06);
+      user-select: none;
+    }
+    .chunk.active { border-color: #f39c12; box-shadow: 0 5px 14px rgba(0,0,0,0.08); }
+    .cell.headL { background: rgba(231,76,60,0.10); border-color: rgba(231,76,60,0.55); color: #c0392b; }
+    .cell.headR { background: rgba(46,204,113,0.10); border-color: rgba(46,204,113,0.55); color: #1e8449; }
+    .cell.out { background: rgba(39,174,96,0.10); border-color: rgba(39,174,96,0.55); color: #1e8449; }
+
+    /* Practice merge */
+    .merge-panels { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin: 20px 0 8px; }
+    .panel { border: 2px solid #eee; border-radius: 12px; padding: 12px; background: #fff; }
+    .panel h3 { margin: 6px 0 10px; color: #2c3e50; }
+    .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+    .pick {
+      width: 54px; height: 54px; border-radius: 12px;
+      display: grid; place-items: center;
+      font-weight: 900; font-size: 1.2rem;
+      border: 2px solid #3498db; color: #3498db;
+      cursor: pointer; user-select: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+      background: rgba(52,152,219,0.04);
+    }
+    .pick:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,0.08); }
+    .pick.disabled { opacity: 0.35; cursor: default; transform: none; box-shadow: none; }
+    .hint { color: #666; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Merge Sort Lab</h1>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('demo')">📺 Watch (Demo)</div>
+      <div class="tab" onclick="switchTab('play')">🎮 Play (Practice)</div>
+    </div>
+
+    <!-- DEMO -->
+    <div id="demo" class="mode-section active">
+      <div class="instruction-box">
+        <h3>How Merge Sort Works:</h3>
+        <ul>
+          <li><b>Split</b> the list into halves until you have single items.</li>
+          <li><b>Merge</b> pairs back together in order by repeatedly choosing the <b>smallest head</b>.</li>
+          <li>This is a classic <b>divide-and-conquer</b> algorithm.</li>
+        </ul>
+      </div>
+
+      <div class="levels" id="levels"></div>
+      <div id="annotation">Click <b>Start</b> to watch the split and merge.</div>
+
+      <div class="controls">
+        <button onclick="newDemo()">New numbers</button>
+        <button id="btnStart" onclick="toggleAuto()">Start</button>
+        <button onclick="step()">Step</button>
+        <button onclick="resetDemo()">Reset</button>
+        <span class="pill">
+          Speed
+          <input id="speed" type="range" min="120" max="950" value="520" />
+          <span id="speedLabel">520ms</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- PRACTICE -->
+    <div id="play" class="mode-section">
+      <div class="instruction-box">
+        <h3>Your Turn (The Merge Step):</h3>
+        <ol>
+          <li>You have two <b>sorted halves</b>.</li>
+          <li>Click the next number from <b>Left</b> or <b>Right</b> (the front/head).</li>
+          <li>Always pick the <b>smallest available head</b> to build the merged output.</li>
+        </ol>
+        <p class="hint"><b>Tip:</b> Merge Sort works because merging two sorted lists can be done efficiently.</p>
+      </div>
+
+      <div class="merge-panels">
+        <div class="panel">
+          <h3>Left (sorted)</h3>
+          <div class="row" id="leftRow"></div>
+        </div>
+        <div class="panel">
+          <h3>Right (sorted)</h3>
+          <div class="row" id="rightRow"></div>
+        </div>
+        <div class="panel">
+          <h3>Merged output</h3>
+          <div class="row" id="outRow"></div>
+        </div>
+      </div>
+
+      <div id="annotationPlay">Click <b>New challenge</b> to begin.</div>
+
+      <div class="controls">
+        <button onclick="newChallenge()">New challenge</button>
+        <button onclick="resetChallenge()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(which) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.mode-section').forEach(s => s.classList.remove('active'));
+      if (which === 'demo') document.querySelectorAll('.tab')[0].classList.add('active');
+      if (which === 'play') document.querySelectorAll('.tab')[1].classList.add('active');
+      document.getElementById(which).classList.add('active');
+    }
+
+    const levelsEl = document.getElementById('levels');
+    const annotation = document.getElementById('annotation');
+    const btnStart = document.getElementById('btnStart');
+    const speed = document.getElementById('speed');
+    const speedLabel = document.getElementById('speedLabel');
+    speed.addEventListener('input', () => speedLabel.textContent = speed.value + "ms");
+
+    function randArr(n=8) {
+      const a = [];
+      while (a.length < n) a.push(Math.floor(Math.random() * 90) + 10);
+      return a;
+    }
+
+    // Build split levels: level0 = [whole], level1 = [halves], ... until singletons
+    function splitLevels(arr) {
+      const levels = [];
+      levels.push([arr.slice()]);
+      while (levels[levels.length - 1].some(chunk => chunk.length > 1)) {
+        const prev = levels[levels.length - 1];
+        const next = [];
+        prev.forEach(chunk => {
+          if (chunk.length <= 1) { next.push(chunk.slice()); return; }
+          const mid = Math.floor(chunk.length / 2);
+          next.push(chunk.slice(0, mid));
+          next.push(chunk.slice(mid));
+        });
+        levels.push(next);
+      }
+      return levels;
+    }
+
+    // Prepare merge steps from bottom up: each step merges two adjacent chunks.
+    function buildMergePlan(bottomChunks) {
+      let current = bottomChunks.map(c => c.slice());
+      const plan = [];
+      while (current.length > 1) {
+        const next = [];
+        for (let i = 0; i < current.length; i += 2) {
+          const left = current[i];
+          const right = current[i + 1];
+          plan.push({ left: left.slice(), right: right.slice(), out: [], li: 0, ri: 0 });
+          next.push(merge(left, right));
+        }
+        current = next;
+      }
+      return plan;
+    }
+
+    function merge(a, b) {
+      let i=0, j=0;
+      const out=[];
+      while (i < a.length && j < b.length) out.push(a[i] <= b[j] ? a[i++] : b[j++]);
+      while (i < a.length) out.push(a[i++]);
+      while (j < b.length) out.push(b[j++]);
+      return out;
+    }
+
+    let base = [];
+    let levels = [];
+    let mergePlan = [];
+    let phase = 'split'; // split -> merge
+    let splitIndex = 0;  // which level we are "revealing"
+    let mergeStep = 0;   // which mergePlan entry we are executing
+    let auto = null;
+
+    function renderLevels(activeLevel = -1, mergeView = null) {
+      levelsEl.innerHTML = '';
+      levels.forEach((lvl, idx) => {
+        const row = document.createElement('div');
+        row.className = 'level';
+
+        lvl.forEach(chunk => {
+          const box = document.createElement('div');
+          box.className = 'chunk';
+          if (idx === activeLevel) box.classList.add('active');
+
+          chunk.forEach((v, ci) => {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            cell.textContent = v;
+            box.appendChild(cell);
+          });
+
+          row.appendChild(box);
+        });
+
+        levelsEl.appendChild(row);
+      });
+
+      // optional overlay: show the merge step highlighting heads and output
+      if (mergeView) {
+        const info = document.createElement('div');
+        info.style.marginTop = "10px";
+        info.style.display = "flex";
+        info.style.justifyContent = "center";
+        info.style.gap = "10px";
+        info.style.flexWrap = "wrap";
+
+        function makeChunk(title, arr, headIndex, clsHead) {
+          const wrap = document.createElement('div');
+          wrap.className = 'chunk active';
+          wrap.style.borderColor = '#f39c12';
+          wrap.style.flexDirection = 'column';
+          wrap.style.alignItems = 'center';
+
+          const t = document.createElement('div');
+          t.style.fontWeight = "800";
+          t.style.color = "#2c3e50";
+          t.style.marginBottom = "8px";
+          t.textContent = title;
+          wrap.appendChild(t);
+
+          const line = document.createElement('div');
+          line.style.display = "flex";
+          line.style.gap = "6px";
+
+          arr.forEach((v, i) => {
+            const c = document.createElement('div');
+            c.className = 'cell';
+            c.textContent = v;
+            if (i === headIndex) c.classList.add(clsHead);
+            line.appendChild(c);
+          });
+
+          wrap.appendChild(line);
+          return wrap;
+        }
+
+        const left = mergeView.left.slice(mergeView.li);
+        const right = mergeView.right.slice(mergeView.ri);
+
+        const leftChunk = makeChunk("Left", left, 0, "headL");
+        const rightChunk = makeChunk("Right", right, 0, "headR");
+        const outChunk = makeChunk("Output", mergeView.out, -1, "out");
+
+        info.appendChild(leftChunk);
+        info.appendChild(rightChunk);
+        info.appendChild(outChunk);
+
+        levelsEl.appendChild(info);
+      }
+    }
+
+    function stopAuto() {
+      if (auto) clearInterval(auto);
+      auto = null;
+      btnStart.textContent = "Start";
+    }
+
+    function toggleAuto() {
+      if (auto) { stopAuto(); return; }
+      btnStart.textContent = "Stop";
+      auto = setInterval(step, Number(speed.value));
+    }
+
+    function newDemo() {
+      base = randArr(8);
+      levels = splitLevels(base);
+      // For demo: bottom level chunks are singletons, but they are not sorted yet.
+      // Merge sort conceptually treats them as sorted of length 1, then merges.
+      const bottom = levels[levels.length - 1].map(c => c.slice());
+      mergePlan = buildMergePlan(bottom);
+      phase = 'split';
+      splitIndex = 0;
+      mergeStep = 0;
+      renderLevels(0, null);
+      annotation.innerHTML = "We start with the full list. Merge Sort will <b>split</b> it into smaller lists.";
+      stopAuto();
+    }
+
+    function resetDemo() {
+      // reset to the beginning with same numbers
+      levels = splitLevels(base);
+      const bottom = levels[levels.length - 1].map(c => c.slice());
+      mergePlan = buildMergePlan(bottom);
+      phase = 'split';
+      splitIndex = 0;
+      mergeStep = 0;
+      renderLevels(0, null);
+      annotation.innerHTML = "Reset. We'll split first, then merge back in order.";
+      stopAuto();
+    }
+
+    function step() {
+      if (!levels.length) return;
+
+      if (phase === 'split') {
+        if (splitIndex < levels.length - 1) {
+          splitIndex++;
+          renderLevels(splitIndex, null);
+          annotation.innerHTML = `Split level <b>${splitIndex}</b>: we break lists into halves until single items.`;
+          if (splitIndex === levels.length - 1) {
+            annotation.innerHTML = "Now we have single items. Next we <b>merge</b> them back together in order.";
+            phase = 'merge';
+          }
+          return;
+        } else {
+          phase = 'merge';
+        }
+      }
+
+      if (phase === 'merge') {
+        if (mergeStep >= mergePlan.length) {
+          // finished
+          const finalSorted = merge(levels[levels.length - 1].map(c=>c[0]), []).sort((a,b)=>a-b); // not used; just for safety
+          renderLevels(levels.length - 1, null);
+          annotation.innerHTML = "✅ Finished: after merging all the way up, the full list is sorted.";
+          stopAuto();
+          return;
+        }
+
+        const m = mergePlan[mergeStep];
+
+        // if both sides exhausted, move to next merge
+        if (m.li >= m.left.length && m.ri >= m.right.length) {
+          mergeStep++;
+          if (mergeStep < mergePlan.length) {
+            annotation.innerHTML = "Next merge: combine the next pair of sorted lists.";
+            renderLevels(levels.length - 1, mergePlan[mergeStep]);
+          }
+          return;
+        }
+
+        // choose next smallest head
+        const leftVal = (m.li < m.left.length) ? m.left[m.li] : Infinity;
+        const rightVal = (m.ri < m.right.length) ? m.right[m.ri] : Infinity;
+
+        if (leftVal <= rightVal) {
+          m.out.push(leftVal);
+          m.li++;
+          annotation.innerHTML = `Merge step ${mergeStep + 1}: take <b>${leftVal}</b> from <b>Left</b> (smallest head).`;
+        } else {
+          m.out.push(rightVal);
+          m.ri++;
+          annotation.innerHTML = `Merge step ${mergeStep + 1}: take <b>${rightVal}</b> from <b>Right</b> (smallest head).`;
+        }
+
+        renderLevels(levels.length - 1, m);
+      }
+    }
+
+    /* ---------- PRACTICE: the merge step game ---------- */
+    const leftRow = document.getElementById('leftRow');
+    const rightRow = document.getElementById('rightRow');
+    const outRow = document.getElementById('outRow');
+    const annotationPlay = document.getElementById('annotationPlay');
+
+    let L = [], R = [], OUT = [];
+    let L0 = [], R0 = [], OUT0 = [];
+
+    function makePick(v, disabled, onClick) {
+      const d = document.createElement('div');
+      d.className = 'pick';
+      d.textContent = v;
+      if (disabled) d.classList.add('disabled');
+      else d.onclick = onClick;
+      return d;
+    }
+
+    function renderChallenge() {
+      leftRow.innerHTML = '';
+      rightRow.innerHTML = '';
+      outRow.innerHTML = '';
+
+      // Only the HEAD is clickable; others are shown but disabled.
+      L.forEach((v, i) => leftRow.appendChild(makePick(v, i !== 0, () => pick('L'))));
+      R.forEach((v, i) => rightRow.appendChild(makePick(v, i !== 0, () => pick('R'))));
+      OUT.forEach(v => {
+        const d = document.createElement('div');
+        d.className = 'pick disabled';
+        d.textContent = v;
+        d.style.opacity = 1;
+        outRow.appendChild(d);
+      });
+
+      if (L.length === 0 && R.length === 0) {
+        annotationPlay.innerHTML = "✅ Perfect merge! You built a fully sorted output.";
+      } else {
+        const lh = L.length ? L[0] : "—";
+        const rh = R.length ? R[0] : "—";
+        annotationPlay.innerHTML = `Pick the smallest head. Left head: <b>${lh}</b> | Right head: <b>${rh}</b>.`;
+      }
+    }
+
+    function newChallenge() {
+      // Build two halves, sort each half, then let student merge.
+      const raw = randArr(8);
+      const leftHalf = raw.slice(0, 4).sort((a,b)=>a-b);
+      const rightHalf = raw.slice(4).sort((a,b)=>a-b);
+
+      L = leftHalf.slice();
+      R = rightHalf.slice();
+      OUT = [];
+
+      L0 = L.slice(); R0 = R.slice(); OUT0 = [];
+
+      renderChallenge();
+      annotationPlay.innerHTML = "Click the smallest head each time to merge the two sorted halves.";
+    }
+
+    function resetChallenge() {
+      L = L0.slice();
+      R = R0.slice();
+      OUT = OUT0.slice();
+      renderChallenge();
+      annotationPlay.innerHTML = "Reset. Merge again by choosing the smallest head.";
+    }
+
+    function pick(side) {
+      if ((side === 'L' && L.length === 0) || (side === 'R' && R.length === 0)) return;
+
+      const leftVal = L.length ? L[0] : Infinity;
+      const rightVal = R.length ? R[0] : Infinity;
+      const correctSide = (leftVal <= rightVal) ? 'L' : 'R';
+
+      if (side !== correctSide) {
+        annotationPlay.innerHTML = `❌ Not quite. The smallest head is <b>${Math.min(leftVal, rightVal)}</b>. Try again.`;
+        return;
+      }
+
+      const v = (side === 'L') ? L.shift() : R.shift();
+      OUT.push(v);
+      renderChallenge();
+    }
+
+    // init
+    newDemo();
+  </script>
+</body>
+</html>

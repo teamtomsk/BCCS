@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASCII Bubble Sort Lab</title>
+    <style>
+        /* --- UNIFIED STYLES (MATCHING NUMBER VERSION) --- */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; color: #333; text-align: center; padding: 20px; }
+        h1 { color: #2c3e50; margin-bottom: 10px; }
+        .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        
+        /* Navigation Tabs */
+        .tabs { display: flex; justify-content: center; margin-bottom: 20px; border-bottom: 2px solid #eee; }
+        .tab { padding: 10px 20px; cursor: pointer; opacity: 0.6; font-weight: bold; border-bottom: 3px solid transparent; }
+        .tab.active { opacity: 1; border-bottom: 3px solid #3498db; color: #3498db; }
+        
+        .mode-section { display: none; }
+        .mode-section.active { display: block; }
+
+        /* VISUALIZER STYLES (ADAPTED FOR ASCII) */
+        .array-container { display: flex; justify-content: center; align-items: flex-end; height: 300px; gap: 15px; margin: 40px 0; border-bottom: 1px solid #eee; }
+        
+        .bar {
+            width: 70px;
+            background: #3498db;
+            color: white;
+            font-weight: bold;
+            display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+            padding-bottom: 10px;
+            border-radius: 5px 5px 0 0;
+            transition: all 0.3s ease;
+            position: relative;
+            font-size: 1.5rem;
+        }
+        
+        /* Small text for the ASCII number inside the bar */
+        .bar span.ascii-hint { font-size: 0.8rem; font-weight: normal; opacity: 0.9; margin-top: 5px; }
+
+        /* Interactive Card Styles (Play Mode) */
+        .card-container { display: flex; justify-content: center; gap: 15px; margin: 40px 0; }
+        .card {
+            width: 80px; height: 120px;
+            background: #fff; border: 2px solid #3498db; color: #3498db;
+            font-size: 2.5em; font-weight: bold;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            border-radius: 8px; cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+            user-select: none;
+            box-shadow: 0 4px 0 rgba(52, 152, 219, 0.2);
+        }
+        .card span.ascii-hint { font-size: 0.8rem; color: #999; margin-top: 5px; font-weight: normal; }
+
+        .card:hover { transform: translateY(-5px); box-shadow: 0 8px 15px rgba(0,0,0,0.1); }
+        .card.selected { background: #3498db; color: white; transform: scale(1.1); }
+        .card.selected span.ascii-hint { color: #eee; }
+        
+        /* Animation States */
+        .bar.comparing { background: #e74c3c !important; transform: scale(1.05); z-index: 10; box-shadow: 0 0 10px rgba(0,0,0,0.2); } 
+        .bar.sorted { background: #27ae60 !important; opacity: 0.6; } 
+
+        /* Controls */
+        .controls { margin-top: 20px; }
+        button {
+            padding: 10px 20px; font-size: 1rem; border: none; border-radius: 5px; 
+            cursor: pointer; background: #34495e; color: white; transition: background 0.2s; margin: 0 5px;
+        }
+        button:hover { background: #2c3e50; }
+        button.btn-primary { background: #3498db; }
+        button.btn-primary:hover { background: #2980b9; }
+        button.btn-success { background: #27ae60; }
+        button.btn-success:hover { background: #219150; }
+        
+        #annotation { height: 50px; font-size: 1.2rem; color: #555; font-weight: 500; margin-bottom: 10px; }
+        .instruction-box { background: #e8f6f3; padding: 15px; border-radius: 8px; text-align: left; margin-bottom: 20px; border-left: 5px solid #1abc9c; }
+        .instruction-box h3 { margin-top: 0; color: #2c3e50; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>ASCII Bubble Sort Lab</h1>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('demo')">📺 Watch (Demo)</div>
+        <div class="tab" onclick="switchTab('play')">🎮 Play (Practice)</div>
+    </div>
+
+    <div id="demo" class="mode-section active">
+        <div class="instruction-box">
+            <h3>ASCII Logic:</h3>
+            <p>Computers see letters as numbers (<strong>A=65</strong>, <strong>Z=90</strong>). <br>Notice how letters later in the alphabet are "taller/heavier" in this diagram.</p>
+        </div>
+        
+        <div id="annotation">Click "Step Forward" to begin...</div>
+        
+        <div class="array-container" id="demoContainer">
+            </div>
+
+        <div class="controls">
+            <button onclick="resetDemo()">Reset</button>
+            <button id="btnStep" class="btn-primary" onclick="nextStep()">Step Forward</button>
+            <button id="btnAuto" onclick="toggleAuto()">Auto Play ▶</button>
+        </div>
+    </div>
+
+    <div id="play" class="mode-section">
+        <div class="instruction-box">
+            <h3>Your Turn:</h3>
+            <p>Sort the letters alphabetically (A ➞ Z). Remember: You can only swap <strong>neighbors</strong>!</p>
+        </div>
+
+        <div id="playStatus" style="font-weight:bold; height:30px; color:#3498db;">Moves: 0</div>
+
+        <div class="card-container" id="playContainer">
+            </div>
+
+        <div class="controls">
+            <button onclick="initPlay()">New Puzzle</button>
+            <button onclick="checkPlayWin()" class="btn-success">Check Order</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- CONFIG ---
+    // Use the exact same logic structure as the Number version for consistency
+    const startList = ['Z', 'O', 'A', 'M', 'C']; // Specific example for teaching
+    let demoList = [...startList];
+    let demoState = { j: 0, sortedCount: 0, phase: 'compare' };
+    let autoInterval = null;
+
+    // --- PLAY VARS ---
+    let playArr = [];
+    let selectedIndices = [];
+    let moves = 0;
+
+    // helper to get height based on ASCII (scale 65-90 to reasonable pixels)
+    function getHeight(char) {
+        const code = char.charCodeAt(0);
+        // Base height 60px, plus 7px for every step above 'A'
+        return 60 + ((code - 64) * 8); 
+    }
+
+    // --- INITIALIZATION ---
+    function initDemo() {
+        const container = document.getElementById('demoContainer');
+        container.innerHTML = '';
+        demoList.forEach(char => {
+            let bar = document.createElement('div');
+            bar.className = 'bar';
+            // Set height based on ASCII value to reinforce the "Weight" concept
+            bar.style.height = getHeight(char) + 'px';
+            
+            bar.innerHTML = `${char} <span class="ascii-hint">${char.charCodeAt(0)}</span>`;
+            container.appendChild(bar);
+        });
+        demoState = { j: 0, sortedCount: 0, phase: 'compare' };
+        updateAnnotation("Ready? Click Step Forward.");
+    }
+
+    function initPlay() {
+        playArr = [];
+        const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ"; 
+        while(playArr.length < 5) {
+            let char = alphabet[Math.floor(Math.random() * alphabet.length)];
+            if(!playArr.includes(char)) playArr.push(char);
+        }
+        moves = 0;
+        selectedIndices = [];
+        renderPlay();
+        document.getElementById('playStatus').innerText = "Moves: 0";
+    }
+
+    // --- DEMO LOGIC ---
+    function nextStep() {
+        const bars = document.getElementsByClassName('bar');
+        
+        // Reset styles
+        for(let b of bars) {
+            if(!b.classList.contains('sorted')) b.className = 'bar';
+        }
+
+        let n = demoList.length;
+
+        // Check completion
+        if (demoState.sortedCount >= n - 1) {
+            updateAnnotation("✨ List is fully sorted alphabetically!");
+            for(let b of bars) b.classList.add('sorted');
+            stopAuto();
+            return;
+        }
+
+        let idx1 = demoState.j;
+        let idx2 = demoState.j + 1;
+
+        if (demoState.phase === 'compare') {
+            bars[idx1].classList.add('comparing');
+            bars[idx2].classList.add('comparing');
+
+            let val1 = demoList[idx1].charCodeAt(0);
+            let val2 = demoList[idx2].charCodeAt(0);
+
+            if (val1 > val2) {
+                updateAnnotation(`Is ${demoList[idx1]} (${val1}) > ${demoList[idx2]} (${val2})? YES. Swap.`);
+                demoState.phase = 'swap';
+            } else {
+                updateAnnotation(`Is ${demoList[idx1]} (${val1}) > ${demoList[idx2]} (${val2})? No.`);
+                demoState.phase = 'next';
+            }
+        } 
+        else if (demoState.phase === 'swap') {
+            // Swap Data
+            let temp = demoList[idx1];
+            demoList[idx1] = demoList[idx2];
+            demoList[idx2] = temp;
+            
+            // Visual Update (Height + Text)
+            updateBarVisual(bars[idx1], demoList[idx1]);
+            updateBarVisual(bars[idx2], demoList[idx2]);
+            
+            updateAnnotation("Swapped!");
+            demoState.phase = 'next';
+        }
+        else if (demoState.phase === 'next') {
+            demoState.j++;
+            if (demoState.j >= n - 1 - demoState.sortedCount) {
+                // Lock the last element
+                bars[n - 1 - demoState.sortedCount].classList.add('sorted');
+                demoState.sortedCount++;
+                demoState.j = 0;
+                updateAnnotation("End of Pass. Letter locked.");
+            } else {
+                 updateAnnotation("Checking next pair...");
+            }
+            demoState.phase = 'compare';
+            
+            if(autoInterval) return; 
+            nextStep(); 
+        }
+    }
+
+    function updateBarVisual(bar, char) {
+        bar.style.height = getHeight(char) + 'px';
+        bar.innerHTML = `${char} <span class="ascii-hint">${char.charCodeAt(0)}</span>`;
+    }
+
+    function toggleAuto() {
+        if(autoInterval) {
+            stopAuto();
+        } else {
+            document.getElementById('btnAuto').innerText = "Pause ⏸";
+            autoInterval = setInterval(nextStep, 1000);
+        }
+    }
+
+    function stopAuto() {
+        clearInterval(autoInterval);
+        autoInterval = null;
+        document.getElementById('btnAuto').innerText = "Auto Play ▶";
+    }
+
+    function resetDemo() {
+        stopAuto();
+        demoList = [...startList];
+        initDemo();
+    }
+
+    function updateAnnotation(text) {
+        document.getElementById('annotation').innerText = text;
+    }
+
+    // --- PLAY LOGIC ---
+    function renderPlay() {
+        const container = document.getElementById('playContainer');
+        container.innerHTML = '';
+
+        playArr.forEach((char, idx) => {
+            let card = document.createElement('div');
+            card.className = 'card';
+            if(selectedIndices.includes(idx)) card.classList.add('selected');
+            
+            card.innerHTML = `${char} <span class="ascii-hint">${char.charCodeAt(0)}</span>`;
+            card.onclick = () => cardClick(idx);
+            container.appendChild(card);
+        });
+    }
+
+    function cardClick(idx) {
+        if (selectedIndices.includes(idx)) {
+            selectedIndices = selectedIndices.filter(i => i !== idx);
+            renderPlay();
+            return;
+        }
+        selectedIndices.push(idx);
+
+        if (selectedIndices.length === 2) {
+            let i1 = selectedIndices[0];
+            let i2 = selectedIndices[1];
+
+            if (Math.abs(i1 - i2) === 1) {
+                let temp = playArr[i1];
+                playArr[i1] = playArr[i2];
+                playArr[i2] = temp;
+                moves++;
+                selectedIndices = [];
+                renderPlay();
+                document.getElementById('playStatus').innerText = "Moves: " + moves;
+            } else {
+                alert("Only swap neighbors! This is a Bubble Sort.");
+                selectedIndices = [];
+                renderPlay();
+            }
+        } else {
+            renderPlay();
+        }
+    }
+
+    function checkPlayWin() {
+        let sorted = [...playArr].sort(); 
+        if(JSON.stringify(playArr) === JSON.stringify(sorted)) {
+            document.getElementById('playStatus').innerHTML = "<span style='color:#27ae60; font-size:1.2em'>🎉 Correct! You sorted it.</span>";
+        } else {
+             document.getElementById('playStatus').innerHTML = "<span style='color:#e74c3c'>Not quite sorted yet.</span>";
+        }
+    }
+
+    function switchTab(mode) {
+        document.querySelectorAll('.mode-section').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+        document.getElementById(mode).classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    // Start
+    initDemo();
+    initPlay();
+
+</script>
+
+</body>
+</html>

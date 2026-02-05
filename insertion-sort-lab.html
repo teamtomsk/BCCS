@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Insertion Sort Lab</title>
+  <style>
+    body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; color: #333; text-align: center; padding: 20px; }
+    h1 { color: #2c3e50; margin-bottom: 10px; }
+    .container { max-width: 900px; margin: 0 auto; background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+
+    .tabs { display: flex; justify-content: center; margin-bottom: 20px; border-bottom: 2px solid #eee; }
+    .tab { padding: 10px 20px; cursor: pointer; opacity: 0.6; font-weight: bold; border-bottom: 3px solid transparent; }
+    .tab.active { opacity: 1; border-bottom: 3px solid #3498db; color: #3498db; }
+
+    .mode-section { display: none; }
+    .mode-section.active { display: block; }
+
+    .instruction-box { background: #e8f6f3; padding: 15px; border-radius: 8px; text-align: left; margin-bottom: 20px; border-left: 5px solid #1abc9c; }
+
+    #annotation { min-height: 50px; font-size: 1.15rem; color: #555; font-weight: 500; margin: 10px 0 0; }
+
+    .array-container { display: flex; justify-content: center; align-items: flex-end; height: 260px; gap: 10px; margin: 30px 0 20px; flex-wrap: wrap; }
+    .bar {
+      width: 60px;
+      background: #3498db;
+      color: white;
+      font-weight: bold;
+      display: flex; align-items: flex-end; justify-content: center;
+      padding-bottom: 10px;
+      border-radius: 6px 6px 0 0;
+      transition: all 0.25s ease;
+      position: relative;
+      user-select: none;
+    }
+    .bar small { position: absolute; top: -22px; color: #666; font-weight: 600; font-size: 0.8rem; }
+    .bar.sorted { background: #27ae60 !important; opacity: 0.85; }
+    .bar.key { background: #f39c12 !important; transform: scale(1.05); }
+    .bar.comparing { background: #e74c3c !important; transform: scale(1.05); }
+
+    .controls { margin-top: 10px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+    button {
+      padding: 10px 16px; font-size: 1rem; border: none; border-radius: 6px;
+      cursor: pointer; background: #34495e; color: white; transition: background 0.2s;
+    }
+    button:hover { background: #2c3e50; }
+    button:disabled { background: #bdc3c7; cursor: not-allowed; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      background: #f7f9fb; border: 1px solid #e6eaee; border-radius: 999px;
+      padding: 8px 12px;
+    }
+    input[type="range"] { width: 160px; }
+
+    /* Practice (cards + slots) */
+    .card-area { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 26px 0 10px; }
+    .slot {
+      width: 18px; height: 80px;
+      border-radius: 10px;
+      border: 2px dashed #cfd8dc;
+      opacity: 0.9;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .slot:hover { transform: scale(1.05); border-color: #3498db; background: rgba(52,152,219,0.08); }
+    .card {
+      width: 70px; height: 90px;
+      background: #fff; border: 2px solid #3498db; color: #3498db;
+      font-size: 2em; font-weight: bold;
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 10px; cursor: pointer;
+      transition: transform 0.2s, background 0.2s;
+      user-select: none;
+    }
+    .card:hover { transform: translateY(-4px); box-shadow: 0 5px 15px rgba(0,0,0,0.08); }
+    .card.sorted { border-color: #27ae60; color: #27ae60; opacity: 0.9; }
+    .card.key { border-color: #f39c12; color: #f39c12; transform: scale(1.05); }
+    .card.locked { opacity: 0.85; cursor: default; }
+    .hint { color: #666; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Insertion Sort Lab</h1>
+
+    <div class="tabs">
+      <div class="tab active" onclick="switchTab('demo')">📺 Watch (Demo)</div>
+      <div class="tab" onclick="switchTab('play')">🎮 Play (Practice)</div>
+    </div>
+
+    <!-- DEMO -->
+    <div id="demo" class="mode-section active">
+      <div class="instruction-box">
+        <h3>How Insertion Sort Works:</h3>
+        <ul>
+          <li>The <b>left side</b> is the <b>sorted section</b>.</li>
+          <li>Pick the next item as the <b>key</b>.</li>
+          <li>Move left, <b>shifting</b> bigger items right until the key fits.</li>
+          <li>Insert the key. The sorted section grows by 1.</li>
+        </ul>
+      </div>
+
+      <div class="array-container" id="demoBars"></div>
+      <div id="annotation">Click <b>Start</b> to watch the algorithm step-by-step.</div>
+
+      <div class="controls">
+        <button id="btnNewDemo" onclick="newDemo()">New numbers</button>
+        <button id="btnStart" onclick="startAuto()">Start</button>
+        <button id="btnStep" onclick="stepDemo()">Step</button>
+        <button id="btnReset" onclick="resetDemo()">Reset</button>
+        <span class="pill">
+          Speed
+          <input id="speed" type="range" min="100" max="900" value="450" />
+          <span id="speedLabel">450ms</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- PRACTICE -->
+    <div id="play" class="mode-section">
+      <div class="instruction-box">
+        <h3>Your Turn:</h3>
+        <ol>
+          <li>The left side is already sorted.</li>
+          <li>Click the <b>key</b> card (the first card in the unsorted section).</li>
+          <li>Click the <b>slot</b> where the key should be inserted.</li>
+        </ol>
+        <p class="hint"><b>Goal:</b> grow the sorted section until all cards are sorted.</p>
+      </div>
+
+      <div class="card-area" id="playArea"></div>
+      <div id="annotationPlay">Click <b>New challenge</b> to begin.</div>
+
+      <div class="controls">
+        <button onclick="newPractice()">New challenge</button>
+        <button onclick="resetPractice()">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function switchTab(which) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.mode-section').forEach(s => s.classList.remove('active'));
+      if (which === 'demo') document.querySelectorAll('.tab')[0].classList.add('active');
+      if (which === 'play') document.querySelectorAll('.tab')[1].classList.add('active');
+      document.getElementById(which).classList.add('active');
+    }
+
+    /* ---------- DEMO (state machine) ---------- */
+    const demoEl = document.getElementById('demoBars');
+    const annotation = document.getElementById('annotation');
+    const speed = document.getElementById('speed');
+    const speedLabel = document.getElementById('speedLabel');
+
+    speed.addEventListener('input', () => speedLabel.textContent = speed.value + "ms");
+
+    let demoArr = [];
+    let demoOriginal = [];
+    let demoState = null;
+    let autoTimer = null;
+
+    function randArr(n=8) {
+      const a = [];
+      while (a.length < n) a.push(Math.floor(Math.random() * 90) + 10);
+      return a;
+    }
+
+    function renderBars(arr, sortedUpto, keyIndex, compareIndex) {
+      demoEl.innerHTML = '';
+      const max = Math.max(...arr);
+      arr.forEach((v, idx) => {
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        bar.style.height = (60 + (v / max) * 170) + 'px';
+        bar.textContent = v;
+
+        const label = document.createElement('small');
+        label.textContent = idx;
+        bar.appendChild(label);
+
+        if (idx < sortedUpto) bar.classList.add('sorted');
+        if (idx === keyIndex) bar.classList.add('key');
+        if (idx === compareIndex) bar.classList.add('comparing');
+
+        demoEl.appendChild(bar);
+      });
+    }
+
+    function initDemo() {
+      demoArr = randArr(8);
+      demoOriginal = demoArr.slice();
+      demoState = {
+        i: 1,
+        j: 0,
+        key: null,
+        phase: 'pick' // pick -> compare -> shift -> insert -> advance -> done
+      };
+      renderBars(demoArr, 1, null, null);
+      annotation.innerHTML = "Insertion Sort starts with the first item as a sorted section of size <b>1</b>.";
+      stopAuto();
+    }
+
+    function newDemo() { initDemo(); }
+
+    function resetDemo() {
+      demoArr = demoOriginal.slice();
+      demoState = { i: 1, j: 0, key: null, phase: 'pick' };
+      renderBars(demoArr, 1, null, null);
+      annotation.innerHTML = "Reset. The first item is sorted; we will insert each next item into the correct place.";
+      stopAuto();
+    }
+
+    function stopAuto() {
+      if (autoTimer) clearInterval(autoTimer);
+      autoTimer = null;
+      document.getElementById('btnStart').textContent = "Start";
+    }
+
+    function startAuto() {
+      if (autoTimer) { stopAuto(); return; }
+      document.getElementById('btnStart').textContent = "Stop";
+      autoTimer = setInterval(() => stepDemo(), Number(speed.value));
+    }
+
+    function stepDemo() {
+      if (!demoState) return;
+      const n = demoArr.length;
+
+      if (demoState.i >= n && demoState.phase === 'done') {
+        annotation.innerHTML = "✅ Finished! The whole list is sorted.";
+        stopAuto();
+        return;
+      }
+
+      if (demoState.i >= n && demoState.phase !== 'done') {
+        demoState.phase = 'done';
+        renderBars(demoArr, n, null, null);
+        annotation.innerHTML = "✅ Finished! The whole list is sorted.";
+        stopAuto();
+        return;
+      }
+
+      const i = demoState.i;
+
+      if (demoState.phase === 'pick') {
+        demoState.key = demoArr[i];
+        demoState.j = i - 1;
+        demoState.phase = 'compare';
+        renderBars(demoArr, i, i, null);
+        annotation.innerHTML = `Pick the <b>key</b> = <b>${demoState.key}</b> at index <b>${i}</b>. Now compare left and shift bigger items right.`;
+        return;
+      }
+
+      if (demoState.phase === 'compare') {
+        const j = demoState.j;
+        if (j >= 0 && demoArr[j] > demoState.key) {
+          renderBars(demoArr, i, i, j);
+          annotation.innerHTML = `Compare: <b>${demoArr[j]}</b> (index ${j}) is bigger than key <b>${demoState.key}</b> → we will shift it right.`;
+          demoState.phase = 'shift';
+        } else {
+          demoState.phase = 'insert';
+          renderBars(demoArr, i, i, null);
+          const pos = j + 1;
+          annotation.innerHTML = `Stop shifting. The key <b>${demoState.key}</b> belongs at position <b>${pos}</b>.`;
+        }
+        return;
+      }
+
+      if (demoState.phase === 'shift') {
+        const j = demoState.j;
+        demoArr[j + 1] = demoArr[j];
+        renderBars(demoArr, i, i, j);
+        annotation.innerHTML = `Shift: move <b>${demoArr[j]}</b> from index <b>${j}</b> to index <b>${j + 1}</b>.`;
+        demoState.j--;
+        demoState.phase = 'compare';
+        return;
+      }
+
+      if (demoState.phase === 'insert') {
+        const pos = demoState.j + 1;
+        demoArr[pos] = demoState.key;
+        renderBars(demoArr, i + 1, null, null);
+        annotation.innerHTML = `Insert key <b>${demoState.key}</b> at index <b>${pos}</b>. Sorted section is now size <b>${i + 1}</b>.`;
+        demoState.phase = 'advance';
+        return;
+      }
+
+      if (demoState.phase === 'advance') {
+        demoState.i++;
+        demoState.phase = (demoState.i >= n) ? 'done' : 'pick';
+        if (demoState.i >= n) {
+          renderBars(demoArr, n, null, null);
+          annotation.innerHTML = "✅ Finished! The whole list is sorted.";
+          stopAuto();
+        } else {
+          renderBars(demoArr, demoState.i, null, null);
+          annotation.innerHTML = `Next: grow the sorted section. We will insert the item at index <b>${demoState.i}</b>.`;
+        }
+        return;
+      }
+    }
+
+    /* ---------- PRACTICE (inserting key into slots) ---------- */
+    const playArea = document.getElementById('playArea');
+    const annotationPlay = document.getElementById('annotationPlay');
+
+    let pArr = [];
+    let pOriginal = [];
+    let pI = 1; // start with first item sorted
+    let keySelected = false;
+
+    function renderPractice() {
+      playArea.innerHTML = '';
+
+      // slots count = cards+1 (insert positions), but ONLY allow slots up to pI (within sorted section)
+      // We show all slots for clarity, but disable those beyond pI.
+      const slotCount = pArr.length + 1;
+
+      function makeSlot(pos) {
+        const s = document.createElement('div');
+        s.className = 'slot';
+        const allowed = (keySelected && pos <= pI); // can only insert key into sorted section boundary
+        if (!allowed) {
+          s.style.opacity = 0.35;
+          s.style.cursor = 'default';
+        } else {
+          s.onclick = () => attemptInsertAt(pos);
+        }
+        return s;
+      }
+
+      // slot, card, slot, card...
+      for (let i = 0; i < pArr.length; i++) {
+        playArea.appendChild(makeSlot(i));
+        const c = document.createElement('div');
+        c.className = 'card';
+
+        if (i < pI) c.classList.add('sorted', 'locked');
+        if (i === pI) c.classList.add('key');
+
+        c.textContent = pArr[i];
+
+        if (i === pI) {
+          c.onclick = () => {
+            if (pI >= pArr.length) return;
+            keySelected = true;
+            annotationPlay.innerHTML = `Key selected: <b>${pArr[pI]}</b>. Now click a <b>slot</b> in the sorted section (left side) to insert it.`;
+            renderPractice();
+          };
+        }
+
+        playArea.appendChild(c);
+      }
+      playArea.appendChild(makeSlot(pArr.length));
+
+      // guidance line
+      if (pI >= pArr.length) {
+        annotationPlay.innerHTML = "✅ Finished! All cards are sorted.";
+      } else if (!keySelected) {
+        annotationPlay.innerHTML = `Sorted section size: <b>${pI}</b>. Click the <b>key</b> (orange) to begin this insertion step.`;
+      }
+    }
+
+    function newPractice() {
+      pArr = randArr(8);
+      pOriginal = pArr.slice();
+      pI = 1;
+      keySelected = false;
+      renderPractice();
+      annotationPlay.innerHTML = `Sorted section size: <b>${pI}</b>. Click the <b>key</b> (orange) to begin.`;
+    }
+
+    function resetPractice() {
+      pArr = pOriginal.slice();
+      pI = 1;
+      keySelected = false;
+      renderPractice();
+      annotationPlay.innerHTML = `Reset. Click the <b>key</b> to begin this insertion step.`;
+    }
+
+    function attemptInsertAt(pos) {
+      if (!keySelected) return;
+      const key = pArr[pI];
+
+      // simulate insertion sort single step: remove key at pI then insert into pos, shifting others
+      const simulated = pArr.slice();
+      simulated.splice(pI, 1);
+      simulated.splice(pos, 0, key);
+
+      // check correctness: after insertion, first pI+1 elements should match sorted of first pI+1 original elements
+      const targetPrefix = pArr.slice(0, pI + 1).slice().sort((a,b)=>a-b);
+      const attemptPrefix = simulated.slice(0, pI + 1);
+
+      const ok = targetPrefix.every((v, idx) => v === attemptPrefix[idx]);
+
+      if (!ok) {
+        annotationPlay.innerHTML = `❌ Not quite. The key <b>${key}</b> doesn’t belong in that slot. Try again: find where it fits in the green (sorted) cards.`;
+        return;
+      }
+
+      // commit
+      pArr = simulated;
+      pI++;
+      keySelected = false;
+
+      if (pI >= pArr.length) {
+        renderPractice();
+        annotationPlay.innerHTML = "✅ Finished! All cards are sorted.";
+      } else {
+        renderPractice();
+        annotationPlay.innerHTML = `✅ Correct. Sorted section is now size <b>${pI}</b>. Click the next <b>key</b> (orange) to continue.`;
+      }
+    }
+
+    // init
+    initDemo();
+  </script>
+</body>
+</html>
